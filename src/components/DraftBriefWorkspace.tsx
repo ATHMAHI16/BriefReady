@@ -180,15 +180,15 @@ export const DraftBriefWorkspace: React.FC<DraftBriefWorkspaceProps> = ({
   };
 
   const tbcCount = analysis.briefFields.filter((f) => f.isTbc).length;
-  const selectedQuestionsCount = analysis.questions.filter((q) => q.selected).length;
+  const selectedQuestionsCount = analysis.questions.filter((q) => q.selected && !q.resolved).length;
   const completedChecklistCount = analysis.checklist.filter((c) => c.checked).length;
 
   return (
     <section className="animate-fade-in-up stagger-1 flex flex-col rounded-lg border border-border bg-surface">
-      {/* Baton-Style Horizontal Tab Strip */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-1 sm:flex-nowrap sm:py-0">
+      {/* Horizontal Tab Strip (wrap-safe, zero overlap at all widths) */}
+      <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-1.5">
         <nav
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 sm:flex-nowrap"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1"
           aria-label="Brief workspace tabs"
         >
           {(
@@ -196,28 +196,24 @@ export const DraftBriefWorkspace: React.FC<DraftBriefWorkspaceProps> = ({
               {
                 id: 'brief',
                 label: 'Draft Brief',
-                shortLabel: 'Brief',
                 icon: FileText,
                 badge: tbcCount > 0 ? `${tbcCount} TBC` : 'Ready',
               },
               {
                 id: 'checklist',
                 label: 'Checklist',
-                shortLabel: 'Checklist',
                 icon: ListChecks,
                 badge: `${completedChecklistCount}/${analysis.checklist.length}`,
               },
               {
                 id: 'questions',
                 label: 'Client Questions',
-                shortLabel: 'Questions',
                 icon: MessageSquare,
                 badge: `${selectedQuestionsCount}`,
               },
               {
                 id: 'export',
                 label: 'Export',
-                shortLabel: 'Export',
                 icon: Download,
               },
             ] as const
@@ -229,26 +225,14 @@ export const DraftBriefWorkspace: React.FC<DraftBriefWorkspaceProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onTabChange(tab.id)}
-                className={`relative -mb-px inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 text-[13px] transition-colors duration-150 ${
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[13px] transition-colors duration-150 ${
                   isActive
                     ? 'border-primary font-medium text-text'
                     : 'border-transparent text-subtle hover:text-text'
                 }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-primary' : 'text-subtle'}`} />
-                <span>
-                  {tab.id === 'brief' ? (
-                    <>
-                      <span className="hidden xl:inline">Draft{' '}</span>Brief
-                    </>
-                  ) : tab.id === 'questions' ? (
-                    <>
-                      <span className="hidden xl:inline">Client{' '}</span>Questions
-                    </>
-                  ) : (
-                    tab.label
-                  )}
-                </span>
+                <span>{tab.label}</span>
                 {'badge' in tab && tab.badge && (
                   <span className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[10px] text-subtle">
                     {tab.badge}
@@ -265,8 +249,7 @@ export const DraftBriefWorkspace: React.FC<DraftBriefWorkspaceProps> = ({
           className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface-2 px-2.5 text-xs font-medium text-text transition-colors duration-150 hover:border-primary/40 hover:text-primary"
         >
           <Copy className="h-3.5 w-3.5 text-subtle" />
-          <span className="hidden xl:inline">Copy Brief</span>
-          <span className="xl:hidden">Copy</span>
+          <span>Copy Brief</span>
         </button>
       </div>
 
@@ -556,6 +539,11 @@ export const DraftBriefWorkspace: React.FC<DraftBriefWorkspaceProps> = ({
                         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             {priorityBadge(q.priority)}
+                            {q.resolved && (
+                              <span className="rounded bg-verified/12 px-1.5 py-0.5 font-mono text-[10px] font-medium text-verified">
+                                Resolved in Brief
+                              </span>
+                            )}
                             <span className="text-[11px] text-subtle">
                               {q.reason}
                             </span>

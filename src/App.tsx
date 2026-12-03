@@ -7,7 +7,7 @@ import { HistoryDrawer } from './components/HistoryDrawer';
 import { RequestInputHero } from './components/RequestInputHero';
 import { Sidebar, type WorkspaceTab } from './components/Sidebar';
 import { Toast } from './components/Toast';
-import { analyzeRequest } from './engine/analyzer';
+import { analyzeRequest, calculateClarityScore } from './engine/analyzer';
 import type {
   BriefAnalysis,
   BriefField,
@@ -86,6 +86,11 @@ export function App() {
     ? analysis.auditItems.filter((i) => i.status === 'missing').length
     : 0;
 
+  const handleStartNewRequest = () => {
+    setAnalysis(null);
+    setRequestInput('');
+  };
+
   return (
     <div className="flex min-h-screen bg-bg text-text">
       {/* Left Navigation Sidebar (Baton-style) */}
@@ -93,7 +98,7 @@ export function App() {
         analysis={analysis}
         activeTab={activeTab}
         historyCount={history.length}
-        onSelectCollect={() => setAnalysis(null)}
+        onSelectCollect={handleStartNewRequest}
         onSelectTab={setActiveTab}
         onOpenHistory={() => setHistoryOpen(true)}
       />
@@ -104,7 +109,7 @@ export function App() {
           analysis={analysis}
           historyCount={history.length}
           onOpenHistory={() => setHistoryOpen(true)}
-          onResetToInput={() => setAnalysis(null)}
+          onResetToInput={handleStartNewRequest}
           onCopyQuestions={handleCopyQuestionsQuick}
         />
 
@@ -115,7 +120,7 @@ export function App() {
             onAnalyze={handleAnalyze}
           />
         ) : (
-          <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-6 pb-12 md:px-6">
+          <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 pt-6 pb-20 md:px-6">
             {/* Page Title Row */}
             <div className="animate-fade-in-up mb-5 flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -142,7 +147,7 @@ export function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAnalysis(null)}
+                  onClick={handleStartNewRequest}
                   className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-text transition-colors duration-150 hover:bg-surface-2"
                 >
                   <RotateCcw className="h-3.5 w-3.5 text-subtle" />
@@ -264,7 +269,39 @@ export function App() {
                           status: 'confirmed' as const,
                         };
                       });
-                      return { ...prev, briefFields: fields, checklist: updatedChecklist };
+
+                      const updatedQuestions = prev.questions.map((q) => {
+                        if (!q.relatedFieldId) return q;
+                        const matchedField = fields.find((f) => f.id === q.relatedFieldId);
+                        if (!matchedField) return q;
+                        return {
+                          ...q,
+                          resolved: !matchedField.isTbc,
+                          selected: matchedField.isTbc,
+                        };
+                      });
+
+                      const resolvedFieldCount = fields.filter(
+                        (f) => !f.isTbc && !f.sourceQuote
+                      ).length;
+                      const cCount = prev.auditItems.filter((i) => i.status === 'confirmed').length;
+                      const uCount = prev.auditItems.filter((i) => i.status === 'unclear').length;
+                      const mCount = prev.auditItems.filter((i) => i.status === 'missing').length;
+                      const { clarityScore, clarityLabel } = calculateClarityScore(
+                        cCount,
+                        uCount,
+                        mCount,
+                        resolvedFieldCount
+                      );
+
+                      return {
+                        ...prev,
+                        briefFields: fields,
+                        checklist: updatedChecklist,
+                        questions: updatedQuestions,
+                        clarityScore,
+                        clarityLabel,
+                      };
                     })
                   }
                   onUpdateChecklist={(checklist: ChecklistItem[]) =>
@@ -293,6 +330,16 @@ export function App() {
           setRequestInput(item.originalRequest);
           setAnalysis(item);
           setActiveTab('brief');
+        }}
+        onRename={(id, newTitle) => {
+          setHistory((prev) =>
+            prev.map((h) => (h.id === id ? { ...h, customTitle: newTitle || undefined } : h))
+          );
+          setToastMessage('Review label updated');
+        }}
+        onDeleteOne={(id) => {
+          setHistory((prev) => prev.filter((h) => h.id !== id));
+          setToastMessage('Review removed from history');
         }}
         onClearAll={() => {
           setHistory([]);

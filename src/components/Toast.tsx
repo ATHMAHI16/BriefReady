@@ -13,7 +13,7 @@ export const Toast: React.FC<ToastProps> = ({ message, onDismiss }) => {
     <div
       role="status"
       aria-live="polite"
-      className="no-print animate-toast-in fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-full border border-border bg-surface-2 px-3.5 py-2 text-[13px] font-medium text-text shadow-lg shadow-black/40"
+      className="no-print animate-toast-in fixed bottom-14 right-4 z-50 flex items-center gap-2.5 rounded-full border border-border bg-surface-2 px-3.5 py-2 text-[13px] font-medium text-text shadow-lg shadow-black/40"
     >
       <CheckCircle2 className="h-4 w-4 shrink-0 text-verified" />
       <span>{message}</span>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatBriefAsMarkdown } from '../utils/exportBrief';
 import { analyzeRequest } from './analyzer';
 
 describe('analyzeRequest', () => {
@@ -83,5 +84,39 @@ describe('analyzeRequest', () => {
     expect(result.spans.map((s) => s.text).join('')).toBe('???');
     expect(result.clarityLabel).toBe('Needs Clarification');
     expect(result.briefFields.every((f) => f.isTbc)).toBe(true);
+  });
+
+  it('extracts relative deadlines, mobile support, ownership split, separates 5-page from deliverable, and deduplicates design questions', () => {
+    const input =
+      'We need a 5-page portfolio website for our design studio built in React. Make it look modern and clean, with a contact form and mobile support. We need it ASAP, ideally before the end of next month. Our marketing lead will send the logo, not sure about copy yet.';
+    const result = analyzeRequest(input);
+
+    const deliverableField = result.briefFields.find((f) => f.id === 'field-project-title');
+    expect(deliverableField?.value).toBe('Portfolio website');
+
+    const pagesField = result.briefFields.find((f) => f.id === 'field-pages-scope');
+    expect(pagesField?.value).toBe('5-page');
+
+    const confirmedQuotes = result.auditItems
+      .filter((i) => i.status === 'confirmed')
+      .map((i) => i.quote?.toLowerCase());
+    expect(confirmedQuotes).toContain('mobile support');
+    expect(confirmedQuotes).toContain('before the end of next month');
+    expect(confirmedQuotes).toContain('our marketing lead will send the logo');
+
+    const unclearQuotes = result.auditItems
+      .filter((i) => i.status === 'unclear')
+      .map((i) => i.quote?.toLowerCase());
+    expect(unclearQuotes).toContain('not sure about copy yet');
+
+    const designQuestions = result.questions.filter((q) =>
+      q.question.includes('reference sites')
+    );
+    expect(designQuestions).toHaveLength(1);
+    expect(designQuestions[0].question).toContain('"modern"');
+    expect(designQuestions[0].question).toContain('"clean"');
+
+    const md = formatBriefAsMarkdown(result);
+    expect(md).not.toContain('To be confirmed *(To be confirmed)*');
   });
 });

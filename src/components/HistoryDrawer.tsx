@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { Clock, Trash2, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Check, Clock, Edit2, Trash2, X } from 'lucide-react';
 import type { BriefAnalysis } from '../types/brief';
 
 interface HistoryDrawerProps {
@@ -7,6 +7,8 @@ interface HistoryDrawerProps {
   history: BriefAnalysis[];
   onClose: () => void;
   onSelect: (item: BriefAnalysis) => void;
+  onRename: (id: string, newTitle: string) => void;
+  onDeleteOne: (id: string) => void;
   onClearAll: () => void;
 }
 
@@ -15,8 +17,13 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
   history,
   onClose,
   onSelect,
+  onRename,
+  onDeleteOne,
   onClearAll,
 }) => {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftTitle, setDraftTitle] = useState('');
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,7 +42,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="no-print animate-fade-in fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px]"
+      className="no-print animate-fade-in fixed inset-0 z-[60] flex justify-end bg-black/60 backdrop-blur-[2px]"
     >
       <div
         role="dialog"
@@ -68,32 +75,96 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {history.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    onSelect(item);
-                    onClose();
-                  }}
-                  className="group flex flex-col items-start rounded-md border border-border bg-bg p-3 text-left transition-colors duration-150 hover:border-primary/40 hover:bg-surface-2"
-                >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-medium text-primary">
-                      {item.clarityScore}% · {item.clarityLabel}
-                    </span>
-                    <span className="font-mono text-[11px] text-subtle">
-                      {new Date(item.createdAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+              {history.map((item) => {
+                const isEditing = editingId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    className="group rounded-md border border-border bg-bg p-3 transition-colors duration-150 hover:border-primary/40 hover:bg-surface-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] font-medium text-primary">
+                        {item.clarityScore}% · {item.clarityLabel}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        <span className="mr-1 font-mono text-[11px] text-subtle">
+                          {new Date(item.createdAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Rename review"
+                          onClick={() => {
+                            setEditingId(item.id);
+                            setDraftTitle(item.customTitle || '');
+                          }}
+                          className="rounded p-1 text-subtle hover:bg-surface hover:text-text"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete review"
+                          onClick={() => onDeleteOne(item.id)}
+                          className="rounded p-1 text-subtle hover:bg-conflicting/12 hover:text-conflicting"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {isEditing ? (
+                      <div className="mt-2 flex gap-1.5">
+                        <input
+                          type="text"
+                          value={draftTitle}
+                          onChange={(e) => setDraftTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              onRename(item.id, draftTitle.trim());
+                              setEditingId(null);
+                            }
+                            if (e.key === 'Escape') setEditingId(null);
+                          }}
+                          placeholder="Custom label (optional)"
+                          autoFocus
+                          className="h-7 flex-1 rounded border border-primary/50 bg-surface px-2 text-xs text-text focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onRename(item.id, draftTitle.trim());
+                            setEditingId(null);
+                          }}
+                          className="inline-flex h-7 items-center rounded bg-primary px-2 text-xs font-semibold text-primary-foreground"
+                        >
+                          <Check className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelect(item);
+                          onClose();
+                        }}
+                        className="mt-1.5 block w-full text-left"
+                      >
+                        {item.customTitle && (
+                          <div className="mb-0.5 text-xs font-semibold text-text">
+                            {item.customTitle}
+                          </div>
+                        )}
+                        <p className="line-clamp-2 text-xs font-medium text-muted group-hover:text-text">
+                          “{item.originalRequest}”
+                        </p>
+                      </button>
+                    )}
                   </div>
-                  <p className="mt-1.5 line-clamp-2 text-xs font-medium text-muted group-hover:text-text">
-                    “{item.originalRequest}”
-                  </p>
-                </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

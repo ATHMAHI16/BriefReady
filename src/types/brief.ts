@@ -55,11 +55,14 @@ export interface ClientQuestion {
   question: string;
   reason: string;
   relatedQuote?: string;
+  relatedFieldId?: string;
+  resolved?: boolean;
   selected: boolean;
 }
 
 export interface BriefAnalysis {
   id: string;
+  customTitle?: string;
   createdAt: string;
   originalRequest: string;
   clarityScore: number;

@@ -11,7 +11,8 @@ export function formatBriefAsMarkdown(analysis: BriefAnalysis): string {
   lines.push('');
   lines.push('## Draft Brief (Confirmed Details Only)');
   for (const field of analysis.briefFields) {
-    const statusTag = field.isTbc ? ' *(To be confirmed)*' : '';
+    const alreadyLabeledTbc = /^to be confirmed/i.test(field.value);
+    const statusTag = field.isTbc && !alreadyLabeledTbc ? ' *(To be confirmed)*' : '';
     lines.push(`- **${field.label}:** ${field.value}${statusTag}`);
     if (field.sourceQuote) {
       lines.push(`  - Source quote: \`"${field.sourceQuote}"\``);
@@ -26,7 +27,7 @@ export function formatBriefAsMarkdown(analysis: BriefAnalysis): string {
   }
   lines.push('');
 
-  const activeQuestions = analysis.questions.filter((q) => q.selected);
+  const activeQuestions = analysis.questions.filter((q) => q.selected && !q.resolved);
   if (activeQuestions.length > 0) {
     lines.push('## Questions for the Client');
     activeQuestions.forEach((q, idx) => {
@@ -41,7 +42,7 @@ export function formatQuestionsForClient(
   analysis: BriefAnalysis,
   format: 'email' | 'chat' = 'email'
 ): string {
-  const active = analysis.questions.filter((q) => q.selected);
+  const active = analysis.questions.filter((q) => q.selected && !q.resolved);
   if (active.length === 0) return 'No questions selected.';
 
   if (format === 'chat') {
